@@ -37,7 +37,7 @@
 
 ![1080p Super-Resolution Comparison](docs/images/compare_1080p.png)
 
-<p align="center"><sub>从左至右：人物全景与局部放大区域（蓝框） ｜ 原画 1080p（Spline36） ｜ <b>Mirror 超分（1080p → 4K，蓝框标示）</b></sub></p>
+<p align="center"><sub>左：原画 1080p（Spline36） ｜ 右：<b>Mirror 超分（1080p → 4K，蓝框标示）</b></sub></p>
 
 **观察要点**：
 - **线条清晰度与实度**：睫毛、刘海细线与眼眶轮廓显著收紧且保持实黑，避免传统锐化导致的线条削窄与断裂。
@@ -52,7 +52,7 @@
 
 ![720p Super-Resolution Comparison](docs/images/compare_720p.png)
 
-<p align="center"><sub>从左至右：人物全景与局部放大区域（蓝框） ｜ 原画 720p（Spline36） ｜ <b>Mirror 超分（720p → 1440p 旗舰 VL，蓝框标示）</b></sub></p>
+<p align="center"><sub>左：原画 720p（Spline36） ｜ 右：<b>Mirror 超分（720p → 1440p 旗舰 VL，蓝框标示）</b></sub></p>
 
 **观察要点**：
 - **压缩模糊重建**：720p 原片中模糊发虚的眉毛、睫毛与发丝线条重建为平滑连续的高分辨率轮廓，消除 H.264 振铃与蚊式噪点。
