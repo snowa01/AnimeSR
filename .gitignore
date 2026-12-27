@@ -21,3 +21,13 @@ Thumbs.db
 *.jks
 *.keystore
 base.apk
+
+# Desktop build artifacts & runtime binaries
+desktop/node_modules/
+desktop/dist/
+desktop/release/
+desktop/resources/mpv/
+
+# Handoff archives & notes
+*.zip
+HANDOFF.md

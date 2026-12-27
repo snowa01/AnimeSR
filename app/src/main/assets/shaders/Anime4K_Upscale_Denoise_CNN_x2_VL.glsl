@@ -986,17 +986,20 @@ vec4 hook() {
     float yBR = dot(clamp(MAIN_texOff(vec2( 1.0,  1.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
     float mnY3 = min(origY, min(min(min(yT, yB), min(yL, yR)), min(min(yTL, yTR), min(yBL, yBR))));
     float mxY3 = max(origY, max(max(max(yT, yB), max(yL, yR)), max(max(yTL, yTR), max(yBL, yBR))));
-    float yT2 = dot(clamp(MAIN_texOff(vec2( 0.0, -2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float yB2 = dot(clamp(MAIN_texOff(vec2( 0.0,  2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float yL2 = dot(clamp(MAIN_texOff(vec2(-2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float yR2 = dot(clamp(MAIN_texOff(vec2( 2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float oppMin1 = max(max(min(yT, yB), min(yL, yR)), max(min(yTL, yBR), min(yTR, yBL)));
-    float oppMin2 = max(min(yT2, yB2), min(yL2, yR2));
-    float oppMin = max(oppMin1, oppMin2);
-    // Genuine 1px..3px dark ink lines get solid jet-black depth; pure cel-shading step edges stay strictly in [mnY3, mxY3]!
-    float trueInkValley = smoothstep(0.05, 0.14, oppMin - origY) * (1.0 - smoothstep(0.28, 0.42, origY));
-    float darkFloor = mix(mnY3, max(0.0, mnY3 * 0.76 - 0.025), trueInkValley);
     float rawY = dot(raw, vec3(0.2126, 0.7152, 0.0722));
+    float darkFloor = mnY3;
+    // Genuine 1px..3px dark ink lines get solid jet-black depth; pure cel-shading step edges stay strictly in [mnY3, mxY3]!
+    if (rawY < mnY3 && origY < 0.42) {
+        float yT2 = dot(clamp(MAIN_texOff(vec2( 0.0, -2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float yB2 = dot(clamp(MAIN_texOff(vec2( 0.0,  2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float yL2 = dot(clamp(MAIN_texOff(vec2(-2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float yR2 = dot(clamp(MAIN_texOff(vec2( 2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float oppMin1 = max(max(min(yT, yB), min(yL, yR)), max(min(yTL, yBR), min(yTR, yBL)));
+        float oppMin2 = max(min(yT2, yB2), min(yL2, yR2));
+        float oppMin = max(oppMin1, oppMin2);
+        float trueInkValley = smoothstep(0.05, 0.14, oppMin - origY) * (1.0 - smoothstep(0.28, 0.42, origY));
+        darkFloor = mix(mnY3, max(0.0, mnY3 * 0.76 - 0.025), trueInkValley);
+    }
     float clampedY = clamp(rawY, darkFloor, mxY3);
     if (abs(clampedY - rawY) > 0.0005) {
         if (clampedY < rawY) {

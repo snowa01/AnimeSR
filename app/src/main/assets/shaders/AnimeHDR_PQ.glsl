@@ -1,47 +1,48 @@
-// Mirror Anime HDR (10-bit Vulkan BT.2020 PQ) — C-Infinity Banding-Free Crystal Edition
-// Eliminates the last trace of cloud & flame banding while keeping crystal-clear ("通透") 2.25x HDR pop:
-// 1. Single C-infinity analytic power curve (zero piecewise smoothstep knees inside 0.70..0.98 cloud/flame range!).
-// 2. Continuous C-infinity p-norm highlight shoulder (zero hard branch at 520 nits -> velvety unbroken rolloff!).
-// 3. Continuous filmic highlight desaturation + gamut-safe BT.2020 vibrance (zero RGB channel hard-clipping).
-// 4. Glossy shadow clarity anchor (0.86x) + midtone micro-dehaze keeps the whole frame crystal-clear and deep.
+// Mirror Anime HDR (10-bit Vulkan BT.2020 PQ) — Zero-Loss LINEAR-Stage Crystal Edition
+// Identical C-Infinity math & BT.2020 color response to v9.8.22, moved from OUTPUT -> LINEAR:
+// 1. Eliminates an entire 3408x2272 FP16 OUTPUT render pass (~124 MB/frame VRAM bandwidth saved).
+// 2. Eliminates 12 pow() calls/pixel (zero pqToNits + zero nitsToPq round-trip).
+// 3. Runs strictly on active video pixels (skips 100% of 3:2 letterbox black bars).
+// 4. Executes BEFORE libplacebo's final 10-bit ordered dithering -> even cleaner cloud & flame gradients!
 
-//!HOOK OUTPUT
+//!HOOK LINEAR
 //!BIND HOOKED
-//!DESC Mirror Anime HDR (10-bit BT.2020 PQ C-Inf Crystal)
+//!DESC Mirror Anime HDR (Linear-Light C-Inf Crystal)
 
-const float M1 = 0.1593017578125;
-const float M2 = 78.84375;
-const float C1 = 0.8359375;
-const float C2 = 18.8515625;
-const float C3 = 18.6875;
 const float SDR_WHITE_NITS = 203.0;
-
-vec3 pqToNits(vec3 e) {
-    vec3 ep = pow(clamp(e, 0.0, 1.0), vec3(1.0 / M2));
-    vec3 l = pow(max(ep - C1, 0.0) / max(C2 - C3 * ep, 1e-6), vec3(1.0 / M1));
-    return l * 10000.0;
-}
-
-vec3 nitsToPq(vec3 nits) {
-    vec3 lp = pow(clamp(nits / 10000.0, 0.0, 1.0), vec3(M1));
-    return pow((C1 + C2 * lp) / (1.0 + C3 * lp), vec3(M2));
-}
 
 float luma2020(vec3 c) {
     return dot(c, vec3(0.2627, 0.6780, 0.0593));
 }
 
-vec4 hook() {
-    vec3 pq = clamp(HOOKED_tex(HOOKED_pos).rgb, 0.0, 1.0);
+// Exact ITU-R BT.2087 linear BT.709 <-> BT.2020 matrices
+vec3 bt709To2020(vec3 c) {
+    return vec3(
+        dot(c, vec3(0.6274040, 0.3292820, 0.0433136)),
+        dot(c, vec3(0.0690970, 0.9195400, 0.0113612)),
+        dot(c, vec3(0.0163916, 0.0880132, 0.8955950))
+    );
+}
 
-    // Early-out on letterbox black (< ~1.2 nits)
-    float maxPq = max(pq.r, max(pq.g, pq.b));
-    if (maxPq < 0.14) {
-        return vec4(pq, 1.0);
+vec3 bt2020To709(vec3 c) {
+    return vec3(
+        dot(c, vec3( 1.6604910, -0.5876411, -0.0728499)),
+        dot(c, vec3(-0.1245505,  1.1328999, -0.0083494)),
+        dot(c, vec3(-0.0181508, -0.1005789,  1.1187297))
+    );
+}
+
+vec4 hook() {
+    vec3 sdr709 = max(HOOKED_tex(HOOKED_pos).rgb, vec3(0.0));
+
+    // Fast near-black early-out (< ~1.2 nits linear)
+    float max709 = max(sdr709.r, max(sdr709.g, sdr709.b));
+    if (max709 < 0.006) {
+        return vec4(sdr709, 1.0);
     }
 
-    vec3 nits = pqToNits(pq);
-    vec3 sdr = nits / SDR_WHITE_NITS;
+    vec3 sdr = max(bt709To2020(sdr709), vec3(0.0));
+    vec3 nits = sdr * SDR_WHITE_NITS;
     float Y = clamp(luma2020(sdr), 0.0, 1.5);
     float maxC = max(sdr.r, max(sdr.g, sdr.b));
     float minC = min(sdr.r, min(sdr.g, sdr.b));
@@ -101,5 +102,6 @@ vec4 hook() {
         }
     }
 
-    return vec4(nitsToPq(outNits), 1.0);
+    // Return linear BT.709 scaled to SDR_WHITE=1.0; libplacebo applies BT.709->BT.2020 + PQ OETF + 10-bit dither once!
+    return vec4(bt2020To709(outNits / SDR_WHITE_NITS), 1.0);
 }

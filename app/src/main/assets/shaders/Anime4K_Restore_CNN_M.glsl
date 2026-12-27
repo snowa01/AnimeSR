@@ -309,16 +309,19 @@ vec4 hook() {
     float lineMask = clamp(max(contrastMask * edgeMask, inkMask), 0.0, 1.0);
 
     float dY = ((rawDY > 0.0) ? (rawDY * 0.50) : (rawDY * 0.96)) * lineMask;
-    // Detect 1px..3px genuine dark ink lines via +/-1 and +/-2 opposite neighbors (never triggers on skin step edges!)
-    float yT2 = dot(clamp(MAIN_texOff(vec2( 0.0, -2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float yB2 = dot(clamp(MAIN_texOff(vec2( 0.0,  2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float yL2 = dot(clamp(MAIN_texOff(vec2(-2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float yR2 = dot(clamp(MAIN_texOff(vec2( 2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
-    float oppMin1 = max(max(min(yT, yB), min(yL, yR)), max(min(yTL, yBR), min(yTR, yBL)));
-    float oppMin2 = max(min(yT2, yB2), min(yL2, yR2));
-    float oppMin = max(oppMin1, oppMin2);
-    float trueInkValley = smoothstep(0.05, 0.14, oppMin - origY) * (1.0 - smoothstep(0.28, 0.42, origY));
-    float darkFloor = mix(mnY3, max(0.0, mnY3 * 0.76 - 0.025), trueInkValley);
+    float darkFloor = mnY3;
+    // Detect 1px..3px genuine dark ink lines via +/-1 and +/-2 opposite neighbors (only needed when darkening dark pixels!)
+    if (dY < 0.0 && origY < 0.42) {
+        float yT2 = dot(clamp(MAIN_texOff(vec2( 0.0, -2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float yB2 = dot(clamp(MAIN_texOff(vec2( 0.0,  2.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float yL2 = dot(clamp(MAIN_texOff(vec2(-2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float yR2 = dot(clamp(MAIN_texOff(vec2( 2.0,  0.0)).rgb, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+        float oppMin1 = max(max(min(yT, yB), min(yL, yR)), max(min(yTL, yBR), min(yTR, yBL)));
+        float oppMin2 = max(min(yT2, yB2), min(yL2, yR2));
+        float oppMin = max(oppMin1, oppMin2);
+        float trueInkValley = smoothstep(0.05, 0.14, oppMin - origY) * (1.0 - smoothstep(0.28, 0.42, origY));
+        darkFloor = mix(mnY3, max(0.0, mnY3 * 0.76 - 0.025), trueInkValley);
+    }
     float newY = clamp(origY + dY, darkFloor, mxY3);
     vec3 outRgb;
     if (newY <= origY) {

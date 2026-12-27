@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "XRingPlayer"
+rootProject.name = "AnimeSR"
 include(":app")
